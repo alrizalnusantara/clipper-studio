@@ -88,6 +88,17 @@ jobs:
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: node auto_daily_clipper.js
 
+      - name: Upload rendered clips as Artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-clips-${{ github.run_number }}
+          path: |
+            output/local_*/*.mp4
+            output/local_*/clips_metadata.json
+          retention-days: 7
+          if-no-files-found: ignore
+
       - name: Commit updated calendar & history
         run: |
           git config user.name "github-actions[bot]"
