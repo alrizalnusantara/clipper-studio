@@ -1,0 +1,6 @@
+.env
+client_secret.json
+youtube_token.json
+node_modules/
+output/
+assets/

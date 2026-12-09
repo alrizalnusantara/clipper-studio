@@ -1,0 +1,64 @@
+{
+  "rotation_order": [
+    "podcast_id",
+    "streamer_gamer",
+    "fakta_edukasi_bisnis",
+    "sejarah"
+  ],
+  "categories": {
+    "podcast_id": {
+      "label": "Podcast Indonesia",
+      "language": "id",
+      "channels": [
+        { "name": "PodHub / Deddy Corbuzier", "query": "PodHub Deddy Corbuzier podcast terbaru" },
+        { "name": "CURHAT BANG Denny Sumargo", "query": "CURHAT BANG Denny Sumargo podcast terbaru" },
+        { "name": "PWK (Podcast Warung Kopi)", "query": "PWK Podcast Warung Kopi terbaru" },
+        { "name": "Raditya Dika", "query": "Raditya Dika podcast terbaru" },
+        { "name": "Podkesmas / Podcast Seminggu", "query": "Podkesmas Podcast Seminggu terbaru" }
+      ]
+    },
+    "streamer_gamer": {
+      "label": "Streamer & Gamer (ID & Global)",
+      "language": "id_en",
+      "channels": [
+        { "name": "Windah Basudara", "region": "ID", "query": "Windah Basudara momen lucu terbaru" },
+        { "name": "DeanKT", "region": "ID", "query": "DeanKT terbaru" },
+        { "name": "MiawAug", "region": "ID", "query": "MiawAug terbaru" },
+        { "name": "Jonathan Liandi / Oura", "region": "ID", "query": "Jonathan Liandi Oura terbaru" },
+        { "name": "IShowSpeed", "region": "Global", "query": "IShowSpeed viral stream terbaru" },
+        { "name": "Kai Cenat", "region": "Global", "query": "Kai Cenat viral stream" },
+        { "name": "Jynxzi", "region": "Global", "query": "Jynxzi funniest moments" },
+        { "name": "MrBeast Gaming", "region": "Global", "query": "MrBeast Gaming latest" }
+      ]
+    },
+    "fakta_edukasi_bisnis": {
+      "label": "Fakta Unik, Edukasi & Bisnis (ID & Global)",
+      "language": "id_en",
+      "channels": [
+        { "name": "Raymond Chin", "region": "ID", "query": "Raymond Chin terbaru" },
+        { "name": "Ferry Irwandi", "region": "ID", "query": "Ferry Irwandi terbaru" },
+        { "name": "Sepulang Sekolah", "region": "ID", "query": "Sepulang Sekolah fakta unik terbaru" },
+        { "name": "Kok Bisa?", "region": "ID", "query": "Kok Bisa terbaru" },
+        { "name": "Veritasium", "region": "Global", "query": "Veritasium latest video" },
+        { "name": "Mark Rober", "region": "Global", "query": "Mark Rober latest video" },
+        { "name": "Kurzgesagt – In a Nutshell", "region": "Global", "query": "Kurzgesagt latest video" },
+        { "name": "Fern", "region": "Global", "query": "Fern youtube documentary latest" },
+        { "name": "RealLifeLore", "region": "Global", "query": "RealLifeLore latest video" }
+      ]
+    },
+    "sejarah": {
+      "label": "Sejarah (ID & Global)",
+      "language": "id_en",
+      "channels": [
+        { "name": "ASISI Channel", "region": "ID", "query": "ASISI Channel sejarah terbaru" },
+        { "name": "Inspect History", "region": "ID", "query": "Inspect History terbaru" },
+        { "name": "Hipotesa", "region": "ID", "query": "Hipotesa sejarah geopolitik terbaru" },
+        { "name": "Historia.ID", "region": "ID", "query": "Historia ID sejarah terbaru" },
+        { "name": "OverSimplified", "region": "Global", "query": "OverSimplified history" },
+        { "name": "Kings and Generals", "region": "Global", "query": "Kings and Generals latest" },
+        { "name": "Epic History TV", "region": "Global", "query": "Epic History TV latest" },
+        { "name": "Fall of Civilizations", "region": "Global", "query": "Fall of Civilizations latest" }
+      ]
+    }
+  }
+}

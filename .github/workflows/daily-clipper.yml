@@ -1,0 +1,101 @@
+name: Daily Clipper Studio
+
+on:
+  schedule:
+    # 00:00 UTC = 07:00 WIB (Asia/Jakarta) setiap hari
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+    inputs:
+      category:
+        description: 'Kategori konten (auto = rotasi otomatis)'
+        required: false
+        default: 'auto'
+        type: choice
+        options:
+          - auto
+          - podcast_id
+          - streamer_gamer
+          - fakta_edukasi_bisnis
+          - sejarah
+      video_url:
+        description: 'Opsional: URL YouTube spesifik (kosongkan untuk riset otomatis)'
+        required: false
+        default: ''
+        type: string
+      max_clips:
+        description: 'Jumlah klip per run (1-4)'
+        required: false
+        default: '2'
+        type: string
+      dry_run:
+        description: 'Dry run (render saja tanpa upload ke YouTube)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  clip-and-schedule:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Install FFmpeg, fonts, and yt-dlp
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+          sudo curl -sSL https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp -o /usr/local/bin/yt-dlp
+          sudo chmod +x /usr/local/bin/yt-dlp
+          yt-dlp --version
+          ffmpeg -version | head -n 1
+
+      - name: Install Node dependencies
+        run: npm install googleapis --no-audit --no-fund
+
+      - name: Restore YouTube OAuth credentials from Secrets
+        env:
+          YT_CLIENT_SECRET_JSON: ${{ secrets.YT_CLIENT_SECRET_JSON }}
+          YT_TOKEN_JSON: ${{ secrets.YT_TOKEN_JSON }}
+          YT_COOKIES_TXT: ${{ secrets.YT_COOKIES_TXT }}
+        run: |
+          if [ -n "$YT_CLIENT_SECRET_JSON" ]; then
+            printf '%s' "$YT_CLIENT_SECRET_JSON" > client_secret.json
+          fi
+          if [ -n "$YT_TOKEN_JSON" ]; then
+            printf '%s' "$YT_TOKEN_JSON" > youtube_token.json
+          fi
+          if [ -n "$YT_COOKIES_TXT" ]; then
+            printf '%s' "$YT_COOKIES_TXT" > /tmp/yt_cookies.txt
+          fi
+
+      - name: Run Daily Clipper
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          YT_COOKIES_FILE: /tmp/yt_cookies.txt
+          CATEGORY: ${{ github.event.inputs.category == 'auto' && '' || github.event.inputs.category }}
+          VIDEO_URL: ${{ github.event.inputs.video_url }}
+          MAX_CLIPS: ${{ github.event.inputs.max_clips || '2' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node auto_daily_clipper.js
+
+      - name: Commit updated calendar & history
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content_calendar.json clipped_history.json plan_*.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: update daily clipper schedule ($(date -u +'%Y-%m-%d'))"
+            git push
+          else
+            echo "Tidak ada perubahan jadwal untuk di-commit."
+          fi
