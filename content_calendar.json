@@ -143,6 +143,32 @@
       "status": "pending",
       "videoId": null,
       "url": null
+    },
+    {
+      "id": "slot_16",
+      "type": "local_file",
+      "file": "output/local_IoniGXRfcuo/clip_01.mp4",
+      "title": "Jangan Asal Self Diagnosis! Ini Penjelasan Psikolog #shorts",
+      "description": "Banyak yang takut ke psikolog karena takut 'dibacain' kepribadiannya. Padahal, psikolog melakukan observasi secara profesional, bukan asal tebak seperti dukun!\n\nSumber: CURHAT BANG Denny Sumargo\n\n#shorts #youtubeshorts #psikolog #mentalhealth #dennysumargo",
+      "tags": "psikolog,mental health,self diagnosis,denny sumargo,curhat bang,shorts,youtubeshorts",
+      "category": "22",
+      "publishAt": "2026-12-10T12:00:00+07:00",
+      "status": "pending",
+      "videoId": null,
+      "url": null
+    },
+    {
+      "id": "slot_17",
+      "type": "local_file",
+      "file": "output/local_IoniGXRfcuo/clip_02.mp4",
+      "title": "Bahaya Tren Mental Health yang Sering Disalahartikan Gen Z #shorts",
+      "description": "Awareness Gen Z soal mental health memang tinggi, tapi hati-hati jangan sampai over-generalize dan salah sebut gejala psikologis!\n\nSumber: CURHAT BANG Denny Sumargo\n\n#shorts #youtubeshorts #mentalhealth #genz #psikolog",
+      "tags": "gen z,mental health awareness,psikolog,curhat bang,denny sumargo,shorts,youtubeshorts",
+      "category": "22",
+      "publishAt": "2026-12-10T19:00:00+07:00",
+      "status": "pending",
+      "videoId": null,
+      "url": null
     }
   ]
 }
