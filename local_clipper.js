@@ -133,8 +133,9 @@ function fetchVideo(videoUrl, lang = 'id') {
     '-f', 'bestvideo[height<=720][vcodec^=avc1][ext=mp4]+bestaudio[ext=m4a]/bestvideo[height<=720][ext=mp4]+bestaudio[ext=m4a]/best[height<=720]',
     '--merge-output-format', 'mp4',
     '--write-auto-subs', '--write-subs',
-    '--sub-langs', `${lang},en`,
+    '--sub-langs', lang,
     '--sub-format', 'json3',
+    '--sleep-subtitles', '2',
     '-o', path.join(workDir, 'source.%(ext)s')
   ];
   if (process.env.YT_COOKIES_FILE && fs.existsSync(process.env.YT_COOKIES_FILE)) {
