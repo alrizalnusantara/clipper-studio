@@ -1,5 +1,5 @@
 {
-  "lastCategoryIndex": 0,
+  "lastCategoryIndex": 1,
   "clippedVideos": [
     {
       "videoId": "IoniGXRfcuo",
@@ -8,6 +8,15 @@
       "channel": "CURHAT BANG Denny Sumargo",
       "category": "podcast_id",
       "clippedAt": "2026-12-09T01:18:13.230Z",
+      "clipsCount": 2
+    },
+    {
+      "videoId": "0Yoattd18GY",
+      "url": "https://www.youtube.com/watch?v=0Yoattd18GY",
+      "title": "Finally Reunited with Evos Dictator & Dongket!! - Mobile Legends",
+      "channel": "Jonathan Liandi",
+      "category": "streamer_gamer",
+      "clippedAt": "2026-12-09T01:36:54.391Z",
       "clipsCount": 2
     }
   ]
