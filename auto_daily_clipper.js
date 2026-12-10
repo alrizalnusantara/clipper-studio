@@ -200,26 +200,46 @@ Kembalikan HANYA JSON valid:
 TRANSKRIP:
 ${trimmedTranscript}`;
 
-  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.3
-      }
-    })
-  });
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const modelsToTry = [primaryModel, primaryModel, primaryModel, 'gemini-3.5-flash', 'gemini-3.5-flash'];
+  const waitMs = [5000, 10000, 15000, 5000, 10000];
 
-  if (!res.ok) {
+  let data = null;
+  let lastErr = null;
+  for (let attempt = 0; attempt < modelsToTry.length; attempt++) {
+    const model = modelsToTry[attempt];
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.3
+        }
+      })
+    });
+
+    if (res.ok) {
+      data = await res.json();
+      break;
+    }
+
     const errText = await res.text();
-    throw new Error(`Gemini API error (${res.status}): ${errText}`);
+    lastErr = new Error(`Gemini API error (${res.status}) [${model}]: ${errText}`);
+    if ((res.status === 503 || res.status === 429 || res.status >= 500) && attempt < modelsToTry.length - 1) {
+      const delay = waitMs[attempt];
+      console.warn(`[WARN] ${model} mengembalikan ${res.status}, retry dalam ${delay / 1000}s...`);
+      await new Promise((r) => setTimeout(r, delay));
+      continue;
+    }
+    if (res.status === 404 && attempt < modelsToTry.length - 1) {
+      continue;
+    }
+    throw lastErr;
   }
-
-  const data = await res.json();
+  if (!data) throw lastErr;
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
   if (!text) throw new Error('Gemini API mengembalikan respons kosong.');
 
