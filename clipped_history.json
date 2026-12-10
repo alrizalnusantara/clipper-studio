@@ -1,5 +1,5 @@
 {
-  "lastCategoryIndex": 1,
+  "lastCategoryIndex": 2,
   "clippedVideos": [
     {
       "videoId": "IoniGXRfcuo",
@@ -18,6 +18,16 @@
       "category": "streamer_gamer",
       "clippedAt": "2026-12-09T01:36:54.391Z",
       "clipsCount": 2
+    },
+    {
+      "videoId": "DFJAgb7dn78",
+      "url": "https://www.youtube.com/watch?v=DFJAgb7dn78",
+      "title": "Why 50% of Canadians Live South of This Line",
+      "channel": "RealLifeLore",
+      "viewCount": 5395456,
+      "category": "fakta_edukasi_bisnis",
+      "clippedAt": "2026-12-10T23:39:27.125Z",
+      "clipsCount": 1
     }
   ]
 }
