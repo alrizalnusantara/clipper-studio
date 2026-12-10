@@ -2,8 +2,8 @@ name: Daily Clipper Studio
 
 on:
   schedule:
-    # 00:00 UTC = 07:00 WIB (Asia/Jakarta) setiap hari
-    - cron: '0 0 * * *'
+    # 22:17 UTC = 07:17 WIT (+09:00) / 05:17 WIB setiap hari (hindari antrean padat :00 UTC)
+    - cron: '17 22 * * *'
   workflow_dispatch:
     inputs:
       category:
