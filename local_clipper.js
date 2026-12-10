@@ -173,7 +173,7 @@ function renderClips(planPath) {
   const subFile = files.find((f) => f.endsWith(`.${plan.lang || 'id'}.json3`)) || files.find((f) => f.endsWith('.json3'));
   const entries = subFile ? parseJson3(path.join(workDir, subFile)) : [];
 
-  const outDir = path.join(__dirname, 'output', `local_${plan.videoId}`);
+  const outDir = path.join(__dirname, 'output', plan.outDirName || `local_${plan.videoId}`);
   fs.mkdirSync(outDir, { recursive: true });
 
   const metaClips = [];

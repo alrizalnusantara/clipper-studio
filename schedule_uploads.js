@@ -5,6 +5,12 @@ const { execFileSync } = require('child_process');
 const calendarPath = path.join(__dirname, 'content_calendar.json');
 const calendar = JSON.parse(fs.readFileSync(calendarPath, 'utf8'));
 
+function saveCalendar(data) {
+  const tmp = `${calendarPath}.tmp`;
+  fs.writeFileSync(tmp, JSON.stringify(data, null, 2), 'utf8');
+  fs.renameSync(tmp, calendarPath);
+}
+
 for (const slot of calendar.slots) {
   if (slot.status === 'scheduled' || slot.status === 'published') {
     console.log(`[SKIP] ${slot.id} sudah ter-upload (${slot.url})`);
@@ -35,11 +41,9 @@ for (const slot of calendar.slots) {
     slot.status = 'scheduled';
     slot.videoId = idMatch ? idMatch[1] : null;
     slot.url = urlMatch ? urlMatch[1] : null;
-    fs.writeFileSync(calendarPath, JSON.stringify(calendar, null, 2), 'utf8');
+    saveCalendar(calendar);
   } catch (err) {
     console.error(`[FAILED] ${slot.id}:`, err.stdout || err.message);
-    slot.status = 'failed';
-    fs.writeFileSync(calendarPath, JSON.stringify(calendar, null, 2), 'utf8');
     process.exit(1);
   }
 }
