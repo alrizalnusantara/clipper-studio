@@ -1,5 +1,5 @@
 {
-  "lastCategoryIndex": 2,
+  "lastCategoryIndex": 3,
   "clippedVideos": [
     {
       "videoId": "IoniGXRfcuo",
@@ -28,6 +28,46 @@
       "category": "fakta_edukasi_bisnis",
       "clippedAt": "2026-12-10T23:39:27.125Z",
       "clipsCount": 1
+    },
+    {
+      "videoId": "wFZqCU_cHx8",
+      "url": "https://www.youtube.com/watch?v=wFZqCU_cHx8",
+      "title": "Alasan Tersembunyi Kenapa Kita Susah Maju (ft. Inspect History & Indika Foundation)",
+      "channel": "Kok Bisa?",
+      "viewCount": 1751866,
+      "category": "sejarah",
+      "clippedAt": "2026-12-11T02:01:35.427Z",
+      "clipsCount": 1
+    },
+    {
+      "videoId": "KulfHubqC-w",
+      "url": "https://www.youtube.com/watch?v=KulfHubqC-w",
+      "title": "Menguak Alasan Mengapa G30S Bisa Terjadi?!",
+      "channel": "Inspect History",
+      "viewCount": 1650862,
+      "category": "sejarah",
+      "clippedAt": "2026-12-11T02:02:12.634Z",
+      "clipsCount": 2
+    },
+    {
+      "videoId": "yV-Cwcy8K6A",
+      "url": "https://www.youtube.com/watch?v=yV-Cwcy8K6A",
+      "title": "Why Civilizations Collapse (And Why We Are Next)",
+      "channel": "ArchLang",
+      "viewCount": 1307951,
+      "category": "sejarah",
+      "clippedAt": "2026-12-11T02:03:25.555Z",
+      "clipsCount": 4
+    },
+    {
+      "videoId": "PXqP2ioKJ4E",
+      "url": "https://www.youtube.com/watch?v=PXqP2ioKJ4E",
+      "title": "Warisan Majapahit Bagi Islam Nusantara: Tata Kota Hingga Tradisi Lebaran | Sejarah  Penyebaran Islam",
+      "channel": "ASISI Channel",
+      "viewCount": 608806,
+      "category": "sejarah",
+      "clippedAt": "2026-12-11T02:04:43.790Z",
+      "clipsCount": 3
     }
   ]
 }
