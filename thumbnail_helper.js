@@ -66,22 +66,22 @@ function roundedRectPath(w, h, r) {
 }
 
 function buildThumbnailAss(hookText, outAssPath) {
-  const lines = wrapCardLines(hookText, 27, 4);
+  const lines = wrapCardLines(hookText, 22, 4);
   const styledText = formatCardTextWithHighlight(lines);
 
-  const cardX = 56;
-  const cardW = 608;
-  const lineH = 38;
-  const cardH = Math.max(116, 40 + lines.length * lineH);
-  const cardY = 720;
+  const cardX = 36;
+  const cardW = 648;
+  const lineH = 50;
+  const cardH = Math.max(140, 44 + lines.length * lineH);
+  const cardY = 760;
 
-  const pillX = 56;
-  const pillY = cardY - 44;
-  const pillW = Math.min(340, Math.round(32 + CHANNEL_HANDLE.length * 10.5));
-  const pillH = 36;
+  const pillX = 36;
+  const pillY = cardY - 50;
+  const pillW = Math.min(390, Math.round(36 + CHANNEL_HANDLE.length * 13));
+  const pillH = 42;
 
-  const cardPath = roundedRectPath(cardW, cardH, 18);
-  const pillPath = roundedRectPath(pillW, pillH, 16);
+  const cardPath = roundedRectPath(cardW, cardH, 20);
+  const pillPath = roundedRectPath(pillW, pillH, 18);
 
   const ass = `[Script Info]
 Title: Shorts Hook Thumbnail
@@ -93,16 +93,16 @@ ScaledBorderAndShadow: yes
 
 [V4+ Styles]
 Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding
-Style: CardText,Arial,33,&H00141414,&H000000FF,&H00FFFFFF,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
-Style: PillText,Arial,20,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
+Style: CardText,Arial,44,&H00141414,&H000000FF,&H00FFFFFF,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
+Style: PillText,Arial,24,&H00FFFFFF,&H000000FF,&H00000000,&H00000000,-1,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1
 
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 Dialogue: 0,0:00:00.00,0:00:05.00,CardText,,0,0,0,,{\\an7\\pos(${cardX + 4},${cardY + 5})\\bord0\\shad0\\1c&H000000&\\1a&HA8&\\p1}${cardPath}{\\p0}
 Dialogue: 1,0:00:00.00,0:00:05.00,CardText,,0,0,0,,{\\an7\\pos(${cardX},${cardY})\\bord0\\shad0\\1c&HFFFFFF&\\1a&H0A&\\p1}${cardPath}{\\p0}
 Dialogue: 2,0:00:00.00,0:00:05.00,PillText,,0,0,0,,{\\an7\\pos(${pillX},${pillY})\\bord0\\shad0\\1c&H141414&\\1a&H28&\\p1}${pillPath}{\\p0}
-Dialogue: 3,0:00:00.00,0:00:05.00,PillText,,0,0,0,,{\\an7\\pos(${pillX + 16},${pillY + 8})\\bord0\\shad0}${escapeAssText(CHANNEL_HANDLE)}
-Dialogue: 3,0:00:00.00,0:00:05.00,CardText,,0,0,0,,{\\an7\\pos(${cardX + 24},${cardY + 24})\\bord0\\shad0\\1c&H141414&}${styledText}
+Dialogue: 3,0:00:00.00,0:00:05.00,PillText,,0,0,0,,{\\an7\\pos(${pillX + 16},${pillY + 9})\\bord0\\shad0}${escapeAssText(CHANNEL_HANDLE)}
+Dialogue: 3,0:00:00.00,0:00:05.00,CardText,,0,0,0,,{\\an7\\pos(${cardX + 24},${cardY + 22})\\bord0\\shad0\\1c&H141414&}${styledText}
 `;
   fs.writeFileSync(outAssPath, ass, 'utf8');
 }
