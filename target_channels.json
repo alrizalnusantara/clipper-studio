@@ -1,11 +1,24 @@
 {
   "rotation_order": [
+    "berita_viral_hari_ini",
     "podcast_id",
     "streamer_gamer",
     "fakta_edukasi_bisnis",
     "sejarah"
   ],
   "categories": {
+    "berita_viral_hari_ini": {
+      "label": "Berita & Olahraga Viral Hari Ini",
+      "language": "id",
+      "channels": [
+        { "name": "KOMPASTV", "region": "ID", "query": "KOMPASTV berita viral terbaru hari ini" },
+        { "name": "METRO TV", "region": "ID", "query": "METRO TV berita terbaru hari ini" },
+        { "name": "Tribunnews", "region": "ID", "query": "Tribunnews viral terbaru hari ini" },
+        { "name": "Liputan6", "region": "ID", "query": "Liputan6 berita terbaru hari ini" },
+        { "name": "CNN Indonesia", "region": "ID", "query": "CNN Indonesia berita terbaru hari ini" },
+        { "name": "Timnas Indonesia Update", "region": "ID", "query": "Timnas Indonesia berita terbaru hari ini" }
+      ]
+    },
     "podcast_id": {
       "label": "Podcast Indonesia",
       "language": "id",

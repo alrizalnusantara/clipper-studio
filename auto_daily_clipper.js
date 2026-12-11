@@ -129,7 +129,9 @@ async function callGeminiJson(prompt) {
 }
 
 // Search & rank viral candidates by view_count (highest views first)
-function searchCandidateVideos(query, clippedIds) {
+function searchCandidateVideos(query, clippedIds, opts = {}) {
+  const minDur = opts.minDuration || 240;
+  const minViewsFallback = opts.minViewsFallback || 15000;
   const args = withCookies([
     '--js-runtimes', 'node',
     '--dump-json',
@@ -149,7 +151,7 @@ function searchCandidateVideos(query, clippedIds) {
     const dur = Number(item.duration || 0);
     const views = Number(item.view_count || 0);
     if (!id || clippedIds.has(id)) continue;
-    if (dur >= 240 && dur <= 3600) {
+    if (dur >= minDur && dur <= 3600) {
       candidates.push({
         videoId: id,
         url: `https://www.youtube.com/watch?v=${id}`,
@@ -164,7 +166,7 @@ function searchCandidateVideos(query, clippedIds) {
   candidates.sort((a, b) => b.viewCount - a.viewCount);
   const highViews = candidates.filter((c) => c.viewCount >= MIN_VIEWS);
   if (highViews.length > 0) return highViews;
-  return candidates.filter((c) => c.viewCount >= 15000);
+  return candidates.filter((c) => c.viewCount >= minViewsFallback);
 }
 
 function fetchVideoHeatmapAndMeta(videoUrl) {
@@ -216,8 +218,8 @@ async function selectViralClipsWithGemini({ videoInfo, categoryKey, transcriptTe
     ? transcriptText.slice(0, 45000) + '\n... [truncated]'
     : transcriptText;
 
-  const defaultStyle = categoryKey === 'podcast_id' ? 'center' : 'blur';
-  const youtubeCategory = categoryKey === 'streamer_gamer' ? '20' : '22';
+  const defaultStyle = (categoryKey === 'podcast_id' || categoryKey === 'berita_viral_hari_ini') ? 'center' : 'blur';
+  const youtubeCategory = categoryKey === 'streamer_gamer' ? '20' : (categoryKey === 'berita_viral_hari_ini' ? '25' : '22');
 
   const heatmapSection = heatmapPeaks && heatmapPeaks.length > 0
     ? `DATA YOUTUBE "MOST REPLAYED" (Detik yang paling banyak diputar ulang oleh penonton — PRIORITASKAN momen di sekitar titik ini jika kontennya kuat):\n${heatmapPeaks.map((p, idx) => `${idx + 1}. Sekitar ${p.start}s - ${p.end}s (Intensitas Replay: ${p.intensityPct}%)`).join('\n')}`
@@ -399,11 +401,16 @@ async function main() {
     const cat = channelsCfg.categories[categoryKey];
     const shuffled = [...cat.channels].sort(() => Math.random() - 0.5);
 
-    console.log(`\n=== [1/5] Riset video viral (>= ${MIN_VIEWS.toLocaleString('id-ID')} views) kategori: ${cat.label} | Target total: ${MAX_CLIPS} klip ===`);
+    const isBreaking = categoryKey === 'berita_viral_hari_ini';
+    const searchOpts = isBreaking
+      ? { minDuration: 90, minViewsFallback: 1500 }
+      : { minDuration: 240, minViewsFallback: 15000 };
+
+    console.log(`\n=== [1/5] Riset video viral (>= ${(isBreaking ? searchOpts.minViewsFallback : MIN_VIEWS).toLocaleString('id-ID')} views) kategori: ${cat.label} | Target total: ${MAX_CLIPS} klip ===`);
     for (const ch of shuffled) {
       console.log(`Mencari & ranking views di channel: ${ch.name} ...`);
       try {
-        const foundList = searchCandidateVideos(ch.query, clippedIds);
+        const foundList = searchCandidateVideos(ch.query, clippedIds, searchOpts);
         for (const f of foundList.slice(0, 2)) {
           candidateQueue.push({
             ...f,
