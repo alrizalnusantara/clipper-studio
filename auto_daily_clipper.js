@@ -3,6 +3,15 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 
+// Load .env locally if present (without overriding existing env vars)
+const ENV_PATH = path.join(__dirname, '.env');
+if (fs.existsSync(ENV_PATH)) {
+  for (const line of fs.readFileSync(ENV_PATH, 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)\s*$/);
+    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^['"]|['"]$/g, '');
+  }
+}
+
 const DEPS_DIR = process.env.CLIPPER_DEPS_DIR || (
   process.env.LOCALAPPDATA
     ? path.join(process.env.LOCALAPPDATA, 'clipper-studio-deps')
