@@ -2,8 +2,11 @@ name: Daily Clipper Studio
 
 on:
   schedule:
-    # 22:17 UTC = 07:17 WIT (+09:00) / 05:17 WIB setiap hari (hindari antrean padat :00 UTC)
+    # 4x sehari: 07:17, 13:17, 18:17, 21:17 WIT (+09:00) / 05:17, 11:17, 16:17, 19:17 WIB
     - cron: '17 22 * * *'
+    - cron: '17 4 * * *'
+    - cron: '17 9 * * *'
+    - cron: '17 12 * * *'
   workflow_dispatch:
     inputs:
       category:
@@ -13,6 +16,7 @@ on:
         type: choice
         options:
           - auto
+          - berita_viral_hari_ini
           - podcast_id
           - streamer_gamer
           - fakta_edukasi_bisnis
@@ -84,7 +88,7 @@ jobs:
           YT_COOKIES_FILE: /tmp/yt_cookies.txt
           CATEGORY: ${{ github.event.inputs.category == 'auto' && '' || github.event.inputs.category }}
           VIDEO_URL: ${{ github.event.inputs.video_url }}
-          MAX_CLIPS: ${{ github.event.inputs.max_clips || '6' }}
+          MAX_CLIPS: ${{ github.event.inputs.max_clips || '8' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: node auto_daily_clipper.js
 

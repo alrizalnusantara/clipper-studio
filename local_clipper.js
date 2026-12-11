@@ -3,6 +3,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { buildClipAss } = require('./ass_helper');
+const { generateClipThumbnail, prependThumbnailIntro } = require('./thumbnail_helper');
 
 const DEPS_DIR = process.env.CLIPPER_DEPS_DIR || (
   process.env.LOCALAPPDATA
@@ -129,10 +130,29 @@ function renderClips(planPath) {
       tmpMp4
     ], { cwd: workDir });
 
-    fs.copyFileSync(tmpMp4, outMp4);
+    const outThumb = path.join(outDir, `thumb_${clipNum}.jpg`);
+    const generatedThumb = generateClipThumbnail({
+      videoFile,
+      clipStart: c.start,
+      clipEnd: c.end,
+      style,
+      hookText: c.title,
+      workDir,
+      clipNum,
+      outJpgPath: outThumb
+    });
+
+    if (generatedThumb && fs.existsSync(generatedThumb)) {
+      const withThumbMp4 = path.join(workDir, `clip_${clipNum}_thumb.mp4`);
+      prependThumbnailIntro(generatedThumb, tmpMp4, withThumbMp4);
+      fs.copyFileSync(withThumbMp4, outMp4);
+    } else {
+      fs.copyFileSync(tmpMp4, outMp4);
+    }
 
     metaClips.push({
       file: outMp4,
+      thumbnail: generatedThumb || null,
       title: c.title,
       viralReason: c.reason || '',
       durationSec: dur,

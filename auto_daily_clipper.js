@@ -523,9 +523,11 @@ async function main() {
 
     for (let i = 0; i < clips.length; i++) {
       const clipNum = String(i + 1).padStart(2, '0');
+      const relThumb = `output/local_${enriched.videoId}/thumb_${clipNum}.jpg`;
       allPreparedClips.push({
         clip: clips[i],
-        relFile: `output/local_${enriched.videoId}/clip_${clipNum}.mp4`
+        relFile: `output/local_${enriched.videoId}/clip_${clipNum}.mp4`,
+        relThumb: fs.existsSync(path.join(__dirname, relThumb)) ? relThumb : null
       });
     }
 
@@ -552,11 +554,12 @@ async function main() {
   let hitQuotaLimit = false;
 
   for (let i = 0; i < allPreparedClips.length; i++) {
-    const { clip: c, relFile } = allPreparedClips[i];
+    const { clip: c, relFile, relThumb } = allPreparedClips[i];
     const slot = {
       id: makeId(i + 1),
       type: 'local_file',
       file: relFile,
+      thumbnail: relThumb || null,
       title: c.title,
       description: c.description,
       tags: c.tags,
@@ -571,7 +574,7 @@ async function main() {
 
     if (!DRY_RUN && !hitQuotaLimit) {
       try {
-        const out = runCmd('node', [
+        const uploadArgs = [
           path.join(__dirname, 'upload_youtube.js'),
           '--file', relFile,
           '--title', slot.title,
@@ -579,7 +582,9 @@ async function main() {
           '--tags', slot.tags,
           '--category', slot.category,
           '--privacy', 'public'
-        ], { capture: true });
+        ];
+        if (relThumb) uploadArgs.push('--thumbnail', relThumb);
+        const out = runCmd('node', uploadArgs, { capture: true });
         console.log(out);
         const idMatch = out.match(/Video ID\s*:\s*(\S+)/);
         const urlMatch = out.match(/URL\s*:\s*(\S+)/);

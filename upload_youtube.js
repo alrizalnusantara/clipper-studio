@@ -121,7 +121,8 @@ function resolveVideoSpec(args) {
       tags: (args.tags ? args.tags.split(',') : ['shorts', 'youtubeshorts', 'clipper', 'viral']),
       privacyStatus: args['publish-at'] ? 'private' : (args.privacy || 'public'),
       publishAt: args['publish-at'] || undefined,
-      categoryId: args.category || '22'
+      categoryId: args.category || '22',
+      thumbnailPath: args.thumbnail ? path.resolve(__dirname, args.thumbnail) : (clip.thumbnail || undefined)
     };
   }
 
@@ -139,7 +140,8 @@ function resolveVideoSpec(args) {
       tags: args.tags ? args.tags.split(',') : ['shorts', 'youtubeshorts'],
       privacyStatus: args['publish-at'] ? 'private' : (args.privacy || 'public'),
       publishAt: args['publish-at'] || undefined,
-      categoryId: args.category || '22'
+      categoryId: args.category || '22',
+      thumbnailPath: args.thumbnail ? path.resolve(__dirname, args.thumbnail) : undefined
     };
   }
 
@@ -203,6 +205,18 @@ async function main() {
   console.log('\n\n=== UPLOAD BERHASIL! ===');
   console.log(`Video ID : ${res.data.id}`);
   console.log(`URL      : https://youtube.com/shorts/${res.data.id}`);
+
+  if (spec.thumbnailPath && fs.existsSync(spec.thumbnailPath)) {
+    try {
+      await youtube.thumbnails.set({
+        videoId: res.data.id,
+        media: { body: fs.createReadStream(spec.thumbnailPath) }
+      });
+      console.log(`Thumbnail: OK (${path.basename(spec.thumbnailPath)})`);
+    } catch (thumbErr) {
+      console.warn(`[WARN] Custom thumbnail API skipped (Shorts uses frame 0): ${thumbErr.message}`);
+    }
+  }
 }
 
 main().catch((err) => {
