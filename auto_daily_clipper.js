@@ -17,7 +17,8 @@ const CALENDAR_PATH = path.join(__dirname, 'content_calendar.json');
 const CHANNELS_PATH = path.join(__dirname, 'target_channels.json');
 const HISTORY_PATH = path.join(__dirname, 'clipped_history.json');
 
-const MAX_CLIPS = Math.max(1, Math.min(4, Number(process.env.MAX_CLIPS || 2)));
+const MAX_CLIPS = Math.max(1, Math.min(10, Number(process.env.MAX_CLIPS || 6)));
+const CLIPS_PER_VIDEO = Math.min(4, MAX_CLIPS);
 const MIN_VIEWS = Number(process.env.MIN_VIEWS || 50000);
 const MIN_VIRAL_SCORE = Number(process.env.MIN_VIRAL_SCORE || 8);
 const DRY_RUN = String(process.env.DRY_RUN || '').toLowerCase() === 'true';
@@ -52,6 +53,72 @@ function extractVideoId(url) {
   return m ? m[1] : null;
 }
 
+function parseJson3(filePath) {
+  const raw = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const entries = [];
+  for (const ev of (raw.events || [])) {
+    if (!ev.segs || typeof ev.tStartMs !== 'number') continue;
+    const text = ev.segs.map((s) => s.utf8 || '').join('').replace(/\s+/g, ' ').trim();
+    if (!text) continue;
+    const start = ev.tStartMs / 1000;
+    const dur = (ev.dDurationMs || 2000) / 1000;
+    entries.push({ start, end: start + dur, text });
+  }
+  return entries;
+}
+
+async function callGeminiJson(prompt) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error('GEMINI_API_KEY belum di-set di environment / GitHub Secrets.');
+  }
+
+  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const modelsToTry = [primaryModel, primaryModel, primaryModel, 'gemini-3.5-flash', 'gemini-3.5-flash'];
+  const waitMs = [5000, 10000, 15000, 5000, 10000];
+
+  let data = null;
+  let lastErr = null;
+  for (let attempt = 0; attempt < modelsToTry.length; attempt++) {
+    const model = modelsToTry[attempt];
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: 'application/json',
+          temperature: 0.3
+        }
+      })
+    });
+
+    if (res.ok) {
+      data = await res.json();
+      break;
+    }
+
+    const errText = await res.text();
+    lastErr = new Error(`Gemini API error (${res.status}) [${model}]: ${errText}`);
+    if ((res.status === 503 || res.status === 429 || res.status >= 500) && attempt < modelsToTry.length - 1) {
+      const delay = waitMs[attempt];
+      console.warn(`[WARN] ${model} mengembalikan ${res.status}, retry dalam ${delay / 1000}s...`);
+      await new Promise((r) => setTimeout(r, delay));
+      continue;
+    }
+    if (res.status === 404 && attempt < modelsToTry.length - 1) {
+      continue;
+    }
+    throw lastErr;
+  }
+  if (!data) throw lastErr;
+
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  if (!text) throw new Error('Gemini API mengembalikan respons kosong.');
+  return JSON.parse(text);
+}
+
 // Search & rank viral candidates by view_count (highest views first)
 function searchCandidateVideos(query, clippedIds) {
   const args = withCookies([
@@ -73,7 +140,6 @@ function searchCandidateVideos(query, clippedIds) {
     const dur = Number(item.duration || 0);
     const views = Number(item.view_count || 0);
     if (!id || clippedIds.has(id)) continue;
-    // Standard videos 4–60 minutes (skip Shorts & ultra-long streams)
     if (dur >= 240 && dur <= 3600) {
       candidates.push({
         videoId: id,
@@ -86,16 +152,12 @@ function searchCandidateVideos(query, clippedIds) {
     }
   }
 
-  // Sort by highest views first
   candidates.sort((a, b) => b.viewCount - a.viewCount);
-
-  // Prefer videos with >= MIN_VIEWS; fallback to >= 15,000 if all are brand-new uploads
   const highViews = candidates.filter((c) => c.viewCount >= MIN_VIEWS);
   if (highViews.length > 0) return highViews;
   return candidates.filter((c) => c.viewCount >= 15000);
 }
 
-// Fetch YouTube "Most Replayed" heatmap & exact metadata via yt-dlp
 function fetchVideoHeatmapAndMeta(videoUrl) {
   try {
     const args = withCookies([
@@ -113,7 +175,6 @@ function fetchVideoHeatmapAndMeta(videoUrl) {
       .filter((h) => typeof h.start_time === 'number' && typeof h.value === 'number')
       .sort((a, b) => b.value - a.value);
 
-    // Pick top 6 distinct peaks (at least 30s apart)
     const peaks = [];
     for (const h of sorted) {
       if (h.value < 0.45) break;
@@ -125,7 +186,7 @@ function fetchVideoHeatmapAndMeta(videoUrl) {
           intensityPct: Math.round(h.value * 100)
         });
       }
-      if (peaks.length >= 6) break;
+      if (peaks.length >= 8) break;
     }
 
     return {
@@ -142,11 +203,6 @@ function fetchVideoHeatmapAndMeta(videoUrl) {
 }
 
 async function selectViralClipsWithGemini({ videoInfo, categoryKey, transcriptText, heatmapPeaks, maxClips }) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY belum di-set di environment / GitHub Secrets.');
-  }
-
   const trimmedTranscript = transcriptText.length > 45000
     ? transcriptText.slice(0, 45000) + '\n... [truncated]'
     : transcriptText;
@@ -200,56 +256,12 @@ Kembalikan HANYA JSON valid:
 TRANSKRIP:
 ${trimmedTranscript}`;
 
-  const primaryModel = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const modelsToTry = [primaryModel, primaryModel, primaryModel, 'gemini-3.5-flash', 'gemini-3.5-flash'];
-  const waitMs = [5000, 10000, 15000, 5000, 10000];
-
-  let data = null;
-  let lastErr = null;
-  for (let attempt = 0; attempt < modelsToTry.length; attempt++) {
-    const model = modelsToTry[attempt];
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const res = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.3
-        }
-      })
-    });
-
-    if (res.ok) {
-      data = await res.json();
-      break;
-    }
-
-    const errText = await res.text();
-    lastErr = new Error(`Gemini API error (${res.status}) [${model}]: ${errText}`);
-    if ((res.status === 503 || res.status === 429 || res.status >= 500) && attempt < modelsToTry.length - 1) {
-      const delay = waitMs[attempt];
-      console.warn(`[WARN] ${model} mengembalikan ${res.status}, retry dalam ${delay / 1000}s...`);
-      await new Promise((r) => setTimeout(r, delay));
-      continue;
-    }
-    if (res.status === 404 && attempt < modelsToTry.length - 1) {
-      continue;
-    }
-    throw lastErr;
-  }
-  if (!data) throw lastErr;
-  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-  if (!text) throw new Error('Gemini API mengembalikan respons kosong.');
-
-  const parsed = JSON.parse(text);
+  const parsed = await callGeminiJson(prompt);
   if (!Array.isArray(parsed.clips)) {
     throw new Error('Gemini API tidak mengembalikan array clips.');
   }
 
-  // Enforce strict quality gate (viralScore >= MIN_VIRAL_SCORE) & sort by highest score
-  const qualified = parsed.clips
+  return parsed.clips
     .map((c) => {
       const start = Math.max(0, Number(c.start));
       let end = Number(c.end);
@@ -271,8 +283,40 @@ ${trimmedTranscript}`;
     .filter((c) => c.viralScore >= MIN_VIRAL_SCORE)
     .sort((a, b) => b.viralScore - a.viralScore)
     .slice(0, maxClips);
+}
 
-  return qualified;
+// Translate clip subtitle lines into natural Indonesian while preserving exact timestamps
+async function translateClipSubsToIndonesian(entries, clipStart, clipEnd) {
+  const relevant = entries
+    .filter((e) => e.end > clipStart && e.start < clipEnd)
+    .map((e, i) => ({
+      i,
+      start: Number(e.start.toFixed(2)),
+      end: Number(e.end.toFixed(2)),
+      text: e.text
+    }));
+
+  if (relevant.length === 0) return [];
+
+  const prompt = `Terjemahkan baris subtitle berikut ke Bahasa Indonesia yang natural, singkat, dan enak dibaca sebagai subtitle YouTube Shorts (tetap pertahankan makna, angka, dan istilah populer).
+JANGAN gabungkan atau kurangi jumlah baris! Kembalikan JSON dengan array "lines" berisi objek { "i": number, "text": string } untuk setiap index.
+
+INPUT:
+${JSON.stringify(relevant.map((r) => ({ i: r.i, text: r.text })))}`;
+
+  const parsed = await callGeminiJson(prompt);
+  const map = new Map();
+  for (const item of (parsed.lines || [])) {
+    if (typeof item.i === 'number' && item.text) {
+      map.set(item.i, String(item.text).trim());
+    }
+  }
+
+  return relevant.map((r) => ({
+    start: r.start,
+    end: r.end,
+    text: map.get(r.i) || r.text
+  }));
 }
 
 function getNextOpenSlots(calendar, count) {
@@ -282,7 +326,7 @@ function getNextOpenSlots(calendar, count) {
   baseDate.setUTCHours(0, 0, 0, 0);
 
   const chosen = [];
-  for (let dayOffset = 1; dayOffset <= 60 && chosen.length < count; dayOffset++) {
+  for (let dayOffset = 1; dayOffset <= 90 && chosen.length < count; dayOffset++) {
     const d = new Date(baseDate.getTime() + dayOffset * 86400 * 1000);
     const yyyy = d.getUTCFullYear();
     const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
@@ -346,7 +390,7 @@ async function main() {
     const cat = channelsCfg.categories[categoryKey];
     const shuffled = [...cat.channels].sort(() => Math.random() - 0.5);
 
-    console.log(`\n=== [1/5] Riset video viral (>= ${MIN_VIEWS.toLocaleString('id-ID')} views) kategori: ${cat.label} ===`);
+    console.log(`\n=== [1/5] Riset video viral (>= ${MIN_VIEWS.toLocaleString('id-ID')} views) kategori: ${cat.label} | Target total: ${MAX_CLIPS} klip ===`);
     for (const ch of shuffled) {
       console.log(`Mencari & ranking views di channel: ${ch.name} ...`);
       try {
@@ -358,12 +402,11 @@ async function main() {
             lang: ch.region === 'Global' ? 'en' : 'id'
           });
         }
-        if (candidateQueue.length >= 4) break;
+        if (candidateQueue.length >= 6) break;
       } catch (e) {
         console.warn(`  Gagal cari ${ch.name}: ${e.message}`);
       }
     }
-    // Re-sort all gathered candidates by highest views
     candidateQueue.sort((a, b) => b.viewCount - a.viewCount);
     history.lastCategoryIndex = nextIdx;
   }
@@ -372,10 +415,13 @@ async function main() {
     throw new Error(`Tidak menemukan kandidat video viral baru di kategori ${categoryKey}.`);
   }
 
-  let chosenVideo = null;
-  let selectedClips = [];
+  const allPreparedClips = [];
 
-  for (const cand of candidateQueue.slice(0, 3)) {
+  for (const cand of candidateQueue) {
+    if (allPreparedClips.length >= MAX_CLIPS) break;
+    const remaining = MAX_CLIPS - allPreparedClips.length;
+    const wantFromThisVideo = Math.min(CLIPS_PER_VIDEO, remaining);
+
     console.log(`\n--- Evaluasi kandidat: "${cand.title}" (${cand.viewCount.toLocaleString('id-ID')} views | ${cand.url}) ---`);
     const meta = fetchVideoHeatmapAndMeta(cand.url);
     const enriched = {
@@ -394,7 +440,8 @@ async function main() {
       continue;
     }
 
-    const transcriptPath = path.join(DEPS_DIR, 'cache', enriched.videoId, 'transcript.txt');
+    const workDir = path.join(DEPS_DIR, 'cache', enriched.videoId);
+    const transcriptPath = path.join(workDir, 'transcript.txt');
     if (!fs.existsSync(transcriptPath)) {
       console.warn(`[SKIP] Transkrip tidak ditemukan untuk ${enriched.videoId}.`);
       continue;
@@ -405,65 +452,92 @@ async function main() {
       continue;
     }
 
-    console.log(`\n=== [3/5] Analisis Quality Gate (skor >= ${MIN_VIRAL_SCORE}/10) + Heatmap via Gemini API ===`);
+    console.log(`\n=== [3/5] Analisis Quality Gate (skor >= ${MIN_VIRAL_SCORE}/10) via Gemini API (target ${wantFromThisVideo} klip) ===`);
     const clips = await selectViralClipsWithGemini({
       videoInfo: enriched,
       categoryKey,
       transcriptText,
       heatmapPeaks: meta.heatmapPeaks,
-      maxClips: MAX_CLIPS
+      maxClips: wantFromThisVideo
     });
 
     if (clips.length === 0) {
-      console.warn(`[SKIP] Tidak ada klip dari "${enriched.title}" yang lolos Quality Gate (>= ${MIN_VIRAL_SCORE}/10). Mencari kandidat berikutnya...`);
+      console.warn(`[SKIP] Tidak ada klip dari "${enriched.title}" yang lolos Quality Gate (>= ${MIN_VIRAL_SCORE}/10).`);
       continue;
     }
 
-    console.log(`LOLOS QUALITY GATE: ${clips.length} klip terpilih:`);
-    for (const c of clips) {
-      console.log(`  - [Skor ${c.viralScore}/10 | RPM: ${c.rpmPotential}] ${c.title} (${c.start}s - ${c.end}s)`);
+    // Translate subtitle lines to Indonesian when source video is not Indonesian
+    if (cand.lang !== 'id') {
+      const files = fs.readdirSync(workDir);
+      const subFile = files.find((f) => f.endsWith(`.${cand.lang}.json3`)) || files.find((f) => f.endsWith('.json3'));
+      const rawEntries = subFile ? parseJson3(path.join(workDir, subFile)) : [];
+      if (rawEntries.length > 0) {
+        console.log(`Menerjemahkan subtitle ${cand.lang.toUpperCase()} -> Bahasa Indonesia untuk ${clips.length} klip...`);
+        for (const c of clips) {
+          try {
+            c.subs = await translateClipSubsToIndonesian(rawEntries, c.start, c.end);
+          } catch (e) {
+            console.warn(`  [WARN] Gagal translate subtitle (${c.title}): ${e.message}`);
+          }
+        }
+      }
     }
-    chosenVideo = enriched;
-    selectedClips = clips;
-    break;
+
+    const planPath = path.join(__dirname, `plan_${enriched.videoId}.json`);
+    const plan = {
+      videoId: enriched.videoId,
+      sourceUrl: enriched.url,
+      lang: enriched.lang,
+      viewCount: enriched.viewCount,
+      clips: clips.map((c) => ({
+        start: c.start,
+        end: c.end,
+        style: c.style,
+        viralScore: c.viralScore,
+        rpmPotential: c.rpmPotential,
+        title: c.title,
+        reason: c.reason,
+        ...(Array.isArray(c.subs) && c.subs.length > 0 ? { subs: c.subs } : {})
+      }))
+    };
+    saveJson(planPath, plan);
+
+    console.log(`\n=== [4/5] Render ${clips.length} klip lokal (subtitle Indonesia, zero-watermark) ===`);
+    runCmd('node', [path.join(__dirname, 'local_clipper.js'), 'render', planPath]);
+
+    for (let i = 0; i < clips.length; i++) {
+      const clipNum = String(i + 1).padStart(2, '0');
+      allPreparedClips.push({
+        clip: clips[i],
+        relFile: `output/local_${enriched.videoId}/clip_${clipNum}.mp4`
+      });
+    }
+
+    history.clippedVideos.push({
+      videoId: enriched.videoId,
+      url: enriched.url,
+      title: enriched.title,
+      channel: enriched.channel,
+      viewCount: enriched.viewCount,
+      category: categoryKey,
+      clippedAt: new Date().toISOString(),
+      clipsCount: clips.length
+    });
   }
 
-  if (!chosenVideo || selectedClips.length === 0) {
+  if (allPreparedClips.length === 0) {
     throw new Error('Tidak ada kandidat video yang lolos Quality Gate pada run ini.');
   }
 
-  const planPath = path.join(__dirname, `plan_${chosenVideo.videoId}.json`);
-  const plan = {
-    videoId: chosenVideo.videoId,
-    sourceUrl: chosenVideo.url,
-    lang: chosenVideo.lang,
-    viewCount: chosenVideo.viewCount,
-    clips: selectedClips.map((c) => ({
-      start: c.start,
-      end: c.end,
-      style: c.style,
-      viralScore: c.viralScore,
-      rpmPotential: c.rpmPotential,
-      title: c.title,
-      reason: c.reason
-    }))
-  };
-  saveJson(planPath, plan);
-
-  console.log(`\n=== [4/5] Render ${selectedClips.length} klip lokal (zero-watermark) ===`);
-  runCmd('node', [path.join(__dirname, 'local_clipper.js'), 'render', planPath]);
-
-  console.log(`\n=== [5/5] Jadwalkan & upload ke YouTube (DRY_RUN=${DRY_RUN}) ===`);
-  const openPublishTimes = getNextOpenSlots(calendar, selectedClips.length);
+  console.log(`\n=== [5/5] Jadwalkan & upload ${allPreparedClips.length} klip ke YouTube (DRY_RUN=${DRY_RUN}) ===`);
+  const openPublishTimes = getNextOpenSlots(calendar, allPreparedClips.length);
   const makeId = nextSlotId(calendar);
 
   let uploadedCount = 0;
   let hitQuotaLimit = false;
 
-  for (let i = 0; i < selectedClips.length; i++) {
-    const c = selectedClips[i];
-    const clipNum = String(i + 1).padStart(2, '0');
-    const relFile = `output/local_${chosenVideo.videoId}/clip_${clipNum}.mp4`;
+  for (let i = 0; i < allPreparedClips.length; i++) {
+    const { clip: c, relFile } = allPreparedClips[i];
     const publishAt = openPublishTimes[i];
     const slot = {
       id: makeId(i + 1),
@@ -512,21 +586,10 @@ async function main() {
     calendar.slots.push(slot);
   }
 
-  history.clippedVideos.push({
-    videoId: chosenVideo.videoId,
-    url: chosenVideo.url,
-    title: chosenVideo.title,
-    channel: chosenVideo.channel,
-    viewCount: chosenVideo.viewCount,
-    category: categoryKey,
-    clippedAt: new Date().toISOString(),
-    clipsCount: selectedClips.length
-  });
-
   saveJson(CALENDAR_PATH, calendar);
   saveJson(HISTORY_PATH, history);
 
-  console.log(`\nSELESAI! Klip lolos Quality Gate & dirender: ${selectedClips.length} | Terjadwal ke YouTube: ${uploadedCount}`);
+  console.log(`\nSELESAI! Total klip dirender: ${allPreparedClips.length} | Terjadwal ke YouTube: ${uploadedCount}`);
 }
 
 main().catch((err) => {

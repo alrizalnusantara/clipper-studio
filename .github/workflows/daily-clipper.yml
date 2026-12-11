@@ -23,9 +23,9 @@ on:
         default: ''
         type: string
       max_clips:
-        description: 'Jumlah klip per run (1-4)'
+        description: 'Jumlah total klip per run (1-10)'
         required: false
-        default: '2'
+        default: '6'
         type: string
       dry_run:
         description: 'Dry run (render saja tanpa upload ke YouTube)'
@@ -84,9 +84,30 @@ jobs:
           YT_COOKIES_FILE: /tmp/yt_cookies.txt
           CATEGORY: ${{ github.event.inputs.category == 'auto' && '' || github.event.inputs.category }}
           VIDEO_URL: ${{ github.event.inputs.video_url }}
-          MAX_CLIPS: ${{ github.event.inputs.max_clips || '2' }}
+          MAX_CLIPS: ${{ github.event.inputs.max_clips || '6' }}
           DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
         run: node auto_daily_clipper.js
+
+      - name: Publish direct MP4 files to GitHub Release
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/release_mp4
+          for dir in output/local_*; do
+            [ -d "$dir" ] || continue
+            vid=$(basename "$dir" | sed 's/^local_//')
+            for f in "$dir"/*.mp4; do
+              [ -f "$f" ] || continue
+              cp "$f" "/tmp/release_mp4/${vid}_$(basename "$f")"
+            done
+          done
+          if [ "$(ls -A /tmp/release_mp4 2>/dev/null)" ]; then
+            gh release create "run-${{ github.run_number }}" /tmp/release_mp4/*.mp4 \
+              --title "Clipper Run #${{ github.run_number }} ($(date -u +'%Y-%m-%d'))" \
+              --notes "File .mp4 siap download satuan tanpa .zip." \
+              --latest || true
+          fi
 
       - name: Upload rendered clips as Artifact
         if: always()

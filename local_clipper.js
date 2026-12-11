@@ -183,8 +183,9 @@ function renderClips(planPath) {
     const outMp4 = path.join(outDir, `clip_${clipNum}.mp4`);
     const assFile = path.join(workDir, `clip_${clipNum}.ass`);
     const dur = Number((c.end - c.start).toFixed(2));
+    const clipEntries = Array.isArray(c.subs) && c.subs.length > 0 ? c.subs : entries;
 
-    buildClipAss(entries, c.start, c.end, assFile);
+    buildClipAss(clipEntries, c.start, c.end, assFile);
 
     // Style: 'center' (9:16 full-screen talking head crop) or 'blur' (16:9 sharp center over blurred 9:16 bg)
     const style = c.style || 'center';
