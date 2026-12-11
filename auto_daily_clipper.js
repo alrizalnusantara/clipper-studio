@@ -538,8 +538,7 @@ async function main() {
     throw new Error('Tidak ada kandidat video yang lolos Quality Gate pada run ini.');
   }
 
-  console.log(`\n=== [5/5] Jadwalkan & upload ${allPreparedClips.length} klip ke YouTube (DRY_RUN=${DRY_RUN}) ===`);
-  const openPublishTimes = getNextOpenSlots(calendar, allPreparedClips.length);
+  console.log(`\n=== [5/5] Upload langsung (Public) ${allPreparedClips.length} klip ke YouTube (DRY_RUN=${DRY_RUN}) ===`);
   const makeId = nextSlotId(calendar);
 
   let uploadedCount = 0;
@@ -547,7 +546,6 @@ async function main() {
 
   for (let i = 0; i < allPreparedClips.length; i++) {
     const { clip: c, relFile } = allPreparedClips[i];
-    const publishAt = openPublishTimes[i];
     const slot = {
       id: makeId(i + 1),
       type: 'local_file',
@@ -558,7 +556,7 @@ async function main() {
       category: c.category,
       viralScore: c.viralScore,
       rpmPotential: c.rpmPotential,
-      publishAt,
+      publishAt: null,
       status: 'pending',
       videoId: null,
       url: null
@@ -573,12 +571,13 @@ async function main() {
           '--desc', slot.description,
           '--tags', slot.tags,
           '--category', slot.category,
-          '--publish-at', slot.publishAt
+          '--privacy', 'public'
         ], { capture: true });
         console.log(out);
         const idMatch = out.match(/Video ID\s*:\s*(\S+)/);
         const urlMatch = out.match(/URL\s*:\s*(\S+)/);
-        slot.status = 'scheduled';
+        slot.publishAt = new Date().toISOString();
+        slot.status = 'published';
         slot.videoId = idMatch ? idMatch[1] : null;
         slot.url = urlMatch ? urlMatch[1] : null;
         uploadedCount++;
@@ -598,7 +597,7 @@ async function main() {
   saveJson(CALENDAR_PATH, calendar);
   saveJson(HISTORY_PATH, history);
 
-  console.log(`\nSELESAI! Total klip dirender: ${allPreparedClips.length} | Terjadwal ke YouTube: ${uploadedCount}`);
+  console.log(`\nSELESAI! Total klip dirender: ${allPreparedClips.length} | Tayang langsung (Public) di YouTube: ${uploadedCount}`);
 }
 
 main().catch((err) => {
