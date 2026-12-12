@@ -65,8 +65,8 @@ for (let i = 0; i < plan.clips.length; i++) {
   buildClipAss(clipEntries, c.start, c.end, assFile);
 
   const baseVf = (c.style || 'blur') === 'blur'
-    ? `[0:v]split=2[bg][fg];[bg]scale=90:160:force_original_aspect_ratio=increase,crop=90:160,boxblur=3:2,scale=720:1280[bgb];[fg]scale=720:-2[fg2];[bgb][fg2]overlay=(W-w)/2:(H-h)/2[v0]`
-    : `[0:v]scale=-2:1280,crop=720:1280[v0]`;
+    ? `[0:v]split=2[bg][fg];[bg]scale=90:160:force_original_aspect_ratio=increase,crop=90:160,boxblur=3:2,scale=720:1280[bgb];[fg]crop=iw*0.88:ih*0.88:iw*0.06:ih*0.06,scale=720:-2[fg2];[bgb][fg2]overlay=(W-w)/2:(H-h)/2[v0]`
+    : `[0:v]scale=-2:1360,crop=720:1280:(iw-720)/2:40[v0]`;
 
   const filterComplex = `${baseVf};[v0]ass=clip_${clipNum}.ass[vout];[0:a]loudnorm=I=-14:TP=-1.5:LRA=11[aout]`;
 

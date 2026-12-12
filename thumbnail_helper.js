@@ -112,8 +112,8 @@ function generateClipThumbnail({ videoFile, clipStart, clipEnd, style, hookText,
   const dur = Math.max(2, clipEnd - clipStart);
   const fracs = [0.15, 0.30, 0.45, 0.60, 0.75];
   const baseVf = style === 'blur'
-    ? `[0:v]split=2[bg][fg];[bg]scale=90:160:force_original_aspect_ratio=increase,crop=90:160,boxblur=3:2,scale=720:1280[bgb];[fg]scale=720:-2[fg2];[bgb][fg2]overlay=(W-w)/2:(H-h)/2,eq=contrast=1.10:saturation=1.20:brightness=-0.02[v0]`
-    : `[0:v]scale=-2:1280,crop=720:1280,eq=contrast=1.10:saturation=1.20:brightness=-0.02[v0]`;
+    ? `[0:v]split=2[bg][fg];[bg]scale=90:160:force_original_aspect_ratio=increase,crop=90:160,boxblur=3:2,scale=720:1280[bgb];[fg]crop=iw*0.88:ih*0.88:iw*0.06:ih*0.06,scale=720:-2[fg2];[bgb][fg2]overlay=(W-w)/2:(H-h)/2,eq=contrast=1.10:saturation=1.20:brightness=-0.02[v0]`
+    : `[0:v]scale=-2:1360,crop=720:1280:(iw-720)/2:40,eq=contrast=1.10:saturation=1.20:brightness=-0.02[v0]`;
 
   let bestFrame = null;
   let bestSize = -1;

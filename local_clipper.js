@@ -101,11 +101,11 @@ function renderClips(planPath) {
 
     buildClipAss(clipEntries, c.start, c.end, assFile);
 
-    // Style: 'center' (9:16 full-screen talking head crop) or 'blur' (16:9 sharp center over blurred 9:16 bg)
+    // Style: 'center' (9:16 slightly zoomed to strip top/bottom edge bars) or 'blur' (6% edge-cropped 16:9 over blurred 9:16 bg to strip corner watermarks)
     const style = c.style || 'center';
     const baseVf = style === 'blur'
-      ? `[0:v]split=2[bg][fg];[bg]scale=90:160:force_original_aspect_ratio=increase,crop=90:160,boxblur=3:2,scale=720:1280[bgb];[fg]scale=720:-2[fg2];[bgb][fg2]overlay=(W-w)/2:(H-h)/2[v0]`
-      : `[0:v]scale=-2:1280,crop=720:1280[v0]`;
+      ? `[0:v]split=2[bg][fg];[bg]scale=90:160:force_original_aspect_ratio=increase,crop=90:160,boxblur=3:2,scale=720:1280[bgb];[fg]crop=iw*0.88:ih*0.88:iw*0.06:ih*0.06,scale=720:-2[fg2];[bgb][fg2]overlay=(W-w)/2:(H-h)/2[v0]`
+      : `[0:v]scale=-2:1360,crop=720:1280:(iw-720)/2:40[v0]`;
 
     const tmpMp4 = path.join(workDir, `clip_${clipNum}.mp4`);
     // Run ffmpeg from workDir so ass=clip_XX.ass needs zero Windows path escaping!

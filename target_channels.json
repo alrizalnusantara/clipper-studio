@@ -8,15 +8,15 @@
   ],
   "categories": {
     "berita_viral_hari_ini": {
-      "label": "Berita & Olahraga Viral Hari Ini",
+      "label": "Isu Viral, Ekonomi & Timnas Terkini (Zero Watermark)",
       "language": "id",
       "channels": [
-        { "name": "KOMPASTV", "region": "ID", "query": "KOMPASTV berita viral terbaru hari ini" },
-        { "name": "METRO TV", "region": "ID", "query": "METRO TV berita terbaru hari ini" },
-        { "name": "Tribunnews", "region": "ID", "query": "Tribunnews viral terbaru hari ini" },
-        { "name": "Liputan6", "region": "ID", "query": "Liputan6 berita terbaru hari ini" },
-        { "name": "CNN Indonesia", "region": "ID", "query": "CNN Indonesia berita terbaru hari ini" },
-        { "name": "Timnas Indonesia Update", "region": "ID", "query": "Timnas Indonesia berita terbaru hari ini" }
+        { "name": "Ferry Irwandi", "region": "ID", "query": "Ferry Irwandi terbaru" },
+        { "name": "Raymond Chin", "region": "ID", "query": "Raymond Chin berita viral terbaru" },
+        { "name": "Guru Gembul", "region": "ID", "query": "Guru Gembul terbaru" },
+        { "name": "The Overpost", "region": "ID", "query": "The Overpost terbaru" },
+        { "name": "Coach Justin", "region": "ID", "query": "Coach Justin Timnas Indonesia terbaru" },
+        { "name": "Bola Bung Binder", "region": "ID", "query": "Bung Binder Timnas Indonesia terbaru" }
       ]
     },
     "podcast_id": {

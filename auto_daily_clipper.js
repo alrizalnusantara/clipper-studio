@@ -128,7 +128,9 @@ async function callGeminiJson(prompt) {
   return JSON.parse(text);
 }
 
-// Search & rank viral candidates by view_count (highest views first)
+const WATERMARK_CHANNEL_BLOCKLIST = /kompas|metro\s*tv|tvone|inews|cnn\s*indonesia|cnbc|tribun|liputan\s*6|sctv|rcti|indosiar|trans\s*7|trans\s*tv|antv|net\.\s*tv|nusantara\s*tv|berita\s*satu|beterindo|suratnet|kumparan|detik|tempo|tvri|mnc/i;
+
+// Search & rank viral candidates by view_count (highest views first), strictly excluding TV/watermarked sources and existing Shorts
 function searchCandidateVideos(query, clippedIds, opts = {}) {
   const minDur = opts.minDuration || 240;
   const minViewsFallback = opts.minViewsFallback || 15000;
@@ -150,7 +152,12 @@ function searchCandidateVideos(query, clippedIds, opts = {}) {
     const id = item.id;
     const dur = Number(item.duration || 0);
     const views = Number(item.view_count || 0);
+    const chName = String(item.channel || item.uploader || '');
+    const titleStr = String(item.title || '');
     if (!id || clippedIds.has(id)) continue;
+    if (WATERMARK_CHANNEL_BLOCKLIST.test(chName)) continue;
+    if (/#shorts\b/i.test(titleStr)) continue;
+    if (item.width && item.height && Number(item.width) < Number(item.height)) continue;
     if (dur >= minDur && dur <= 3600) {
       candidates.push({
         videoId: id,
@@ -236,15 +243,16 @@ Info Video:
 
 ${heatmapSection}
 
-ATURAN QUALITY GATE KETAT (ANTI KONTEN SAMPAH):
+ATURAN QUALITY GATE KETAT (ANTI KONTEN SAMPAH, ANTI WATERMARK & AMAN MONETISASI YPP):
 1. DILARANG KERAS memilih intro/salam pembuka, sponsor/iklan/endorse, basa-basi, outro, atau potongan menggantung yang bikin penonton bingung.
-2. Setiap klip WAJIB berdiri sendiri (self-contained) dan punya HOOK KERAS di 3 detik pertama (fakta mengejutkan, angka konkret, konflik/perdebatan tajam, punchline kuat, atau insight bernilai tinggi).
-3. Prioritaskan topik HIGH-RPM & HIGH-RETENTION: bisnis, finansial, psikologi, teknologi/AI, ekonomi, fakta mengejutkan, sejarah, atau momen gaming/podcast paling klimaks.
-4. Timestamp start dan end (detik) HARUS presisi sesuai transkrip, durasi 30-55 detik, dan antar klip TIDAK BOLEH overlap.
-5. Beri nilai jujur "viralScore" (1-10) dan "rpmPotential" ("high", "medium", atau "low"). Jika menurutmu video ini membosankan atau tidak ada momen >= 8/10, beri skor rendah secara jujur — JANGAN memaksakan skor tinggi untuk klip jelek!
-6. Judul wajib bahasa Indonesia click-worthy, maksimal 90 karakter, diakhiri #shorts.
-7. Deskripsi singkat (2-3 kalimat), CTA komentar, cantumkan "Sumber: ${videoInfo.channel || 'YouTube'}", dan 4-6 hashtag relevan.
-8. Style visual: "${defaultStyle}" (atau "center" untuk talking-head/podcast, "blur" untuk gameplay/animasi widescreen).
+2. AMAN MONETISASI & ZERO WATERMARK: Tolak segmen yang bersifat siaran berita mentah, kompilasi tanpa narasi, atau berisiko Reused Content. Pilih segmen dengan pembahasan/opini/edukasi kuat yang bernilai tinggi bagi penonton.
+3. Setiap klip WAJIB berdiri sendiri (self-contained) dan punya HOOK KERAS di 3 detik pertama (fakta mengejutkan, angka konkret, konflik/perdebatan tajam, punchline kuat, atau insight bernilai tinggi).
+4. Prioritaskan topik HIGH-RPM & HIGH-RETENTION: bisnis, finansial, psikologi, teknologi/AI, ekonomi, fakta mengejutkan, sejarah, atau momen gaming/podcast/sepak bola paling klimaks.
+5. Timestamp start dan end (detik) HARUS presisi sesuai transkrip, durasi 30-55 detik, dan antar klip TIDAK BOLEH overlap.
+6. Beri nilai jujur "viralScore" (1-10) dan "rpmPotential" ("high", "medium", atau "low"). Jika menurutmu video ini membosankan atau tidak ada momen >= 8/10, beri skor rendah secara jujur — JANGAN memaksakan skor tinggi untuk klip jelek!
+7. Judul wajib bahasa Indonesia click-worthy, maksimal 90 karakter, diakhiri #shorts.
+8. Deskripsi singkat (2-3 kalimat), CTA komentar, cantumkan "Sumber: ${videoInfo.channel || 'YouTube'}", dan 4-6 hashtag relevan.
+9. Style visual: "${defaultStyle}" ("center" untuk talking-head/podcast/komentar, "blur" untuk gameplay/animasi widescreen — keduanya otomatis memotong pinggiran agar bebas watermark).
 
 Kembalikan HANYA JSON valid:
 {
