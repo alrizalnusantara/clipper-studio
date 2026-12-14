@@ -1,5 +1,5 @@
 {
-  "lastCategoryIndex": 3,
+  "lastCategoryIndex": 4,
   "clippedVideos": [
     {
       "videoId": "IoniGXRfcuo",
@@ -68,6 +68,36 @@
       "category": "sejarah",
       "clippedAt": "2026-12-11T02:04:43.790Z",
       "clipsCount": 3
+    },
+    {
+      "videoId": "_uk_6vfqwTA",
+      "url": "https://www.youtube.com/watch?v=_uk_6vfqwTA",
+      "title": "WW2 - OverSimplified (Part 1)",
+      "channel": "OverSimplified",
+      "viewCount": 106265080,
+      "category": "sejarah",
+      "clippedAt": "2026-12-14T01:06:49.658Z",
+      "clipsCount": 4
+    },
+    {
+      "videoId": "I79TpDe3t2g",
+      "url": "https://www.youtube.com/watch?v=I79TpDe3t2g",
+      "title": "The Cold War - OverSimplified (Part 1)",
+      "channel": "OverSimplified",
+      "viewCount": 75974658,
+      "category": "sejarah",
+      "clippedAt": "2026-12-14T01:07:24.337Z",
+      "clipsCount": 1
+    },
+    {
+      "videoId": "ImqUcLTmDkk",
+      "url": "https://www.youtube.com/watch?v=ImqUcLTmDkk",
+      "title": "Asal Mula ISIS dan hancurnya Timur Tengah",
+      "channel": "Hipotesa",
+      "viewCount": 1701881,
+      "category": "sejarah",
+      "clippedAt": "2026-12-14T01:07:53.178Z",
+      "clipsCount": 1
     }
   ]
 }
