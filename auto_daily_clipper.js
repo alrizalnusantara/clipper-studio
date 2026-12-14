@@ -140,7 +140,7 @@ async function callGeminiJson(prompt) {
   return JSON.parse(text);
 }
 
-const WATERMARK_CHANNEL_BLOCKLIST = /kompas|metro\s*tv|tvone|inews|cnn\s*indonesia|cnbc|tribun|liputan\s*6|sctv|rcti|indosiar|trans\s*7|trans\s*tv|antv|net\.\s*tv|nusantara\s*tv|berita\s*satu|beterindo|suratnet|kumparan|detik|tempo|tvri|mnc/i;
+const WATERMARK_CHANNEL_BLOCKLIST = /kompas|metro\s*tv|tvone|inews|cnn\s*indonesia|cnbc|tribun|liputan\s*6|sctv|rcti|indosiar|trans\s*7|trans\s*tv|antv|net\.\s*tv|nusantara\s*tv|berita\s*satu|beterindo|suratnet|kumparan|detik|tempo|tvri|mnc|guru\s*gembul/i;
 
 // Search & rank viral candidates by view_count (highest views first), strictly excluding TV/watermarked sources and existing Shorts
 function searchCandidateVideos(query, clippedIds, opts = {}) {
@@ -167,7 +167,7 @@ function searchCandidateVideos(query, clippedIds, opts = {}) {
     const chName = String(item.channel || item.uploader || '');
     const titleStr = String(item.title || '');
     if (!id || clippedIds.has(id)) continue;
-    if (WATERMARK_CHANNEL_BLOCKLIST.test(chName)) continue;
+    if (WATERMARK_CHANNEL_BLOCKLIST.test(chName) || /guru\s*gembul/i.test(titleStr)) continue;
     if (/#shorts\b/i.test(titleStr)) continue;
     if (item.width && item.height && Number(item.width) < Number(item.height)) continue;
     if (dur >= minDur && dur <= 3600) {
@@ -613,6 +613,74 @@ async function main() {
         slot.videoId = idMatch ? idMatch[1] : null;
         slot.url = urlMatch ? urlMatch[1] : null;
         uploadedCount++;
+
+        // Auto cross-post to Facebook Page Reels if configured in .env
+        if (process.env.FB_PAGE_ID && process.env.FB_PAGE_ACCESS_TOKEN) {
+          try {
+            const fbCaption = `${slot.title}\n\n${slot.description || ''}`.trim();
+            const fbArgs = [
+              path.join(__dirname, 'upload_facebook.js'),
+              '--file', relFile,
+              '--desc', fbCaption
+            ];
+            if (relThumb) fbArgs.push('--thumbnail', relThumb);
+            const fbOut = runCmd('node', fbArgs, { capture: true });
+            console.log(fbOut);
+            const fbIdMatch = fbOut.match(/Video ID\s*:\s*(\S+)/);
+            const fbUrlMatch = fbOut.match(/URL\s*:\s*(\S+)/);
+            slot.fbVideoId = fbIdMatch ? fbIdMatch[1] : null;
+            slot.fbUrl = fbUrlMatch ? fbUrlMatch[1] : null;
+            slot.fbStatus = 'published';
+            const fbHistPath = path.join(__dirname, 'fb_uploaded_history.json');
+            const fbHist = fs.existsSync(fbHistPath) ? JSON.parse(fs.readFileSync(fbHistPath, 'utf8')) : { uploaded: {} };
+            fbHist.uploaded[slot.id] = { file: relFile, fbVideoId: slot.fbVideoId, fbUrl: slot.fbUrl, uploadedAt: new Date().toISOString() };
+            saveJson(fbHistPath, fbHist);
+          } catch (fbErr) {
+            console.error(`[FB CROSS-POST WARN] ${slot.id}:`, fbErr.message || fbErr);
+          }
+        }
+
+        // Auto cross-post to Instagram Reels if IG_USER_ID is configured in .env
+        if (process.env.IG_USER_ID && (process.env.IG_ACCESS_TOKEN || process.env.FB_PAGE_ACCESS_TOKEN)) {
+          try {
+            const igCaption = `${slot.title}\n\n${slot.description || ''}`.trim();
+            const igArgs = [
+              path.join(__dirname, 'upload_instagram.js'),
+              '--file', relFile,
+              '--desc', igCaption
+            ];
+            if (relThumb) igArgs.push('--thumbnail', relThumb);
+            const igOut = runCmd('node', igArgs, { capture: true });
+            console.log(igOut);
+            const igIdMatch = igOut.match(/Media ID\s*:\s*(\S+)/);
+            const igUrlMatch = igOut.match(/URL\s*:\s*(\S+)/);
+            slot.igMediaId = igIdMatch ? igIdMatch[1] : null;
+            slot.igUrl = igUrlMatch ? igUrlMatch[1] : null;
+            slot.igStatus = 'published';
+          } catch (igErr) {
+            console.error(`[IG CROSS-POST WARN] ${slot.id}:`, igErr.message || igErr);
+          }
+        }
+
+        // Auto cross-post to TikTok if tiktok_token.json exists
+        if (fs.existsSync(path.join(__dirname, 'tiktok_token.json'))) {
+          try {
+            const ttArgs = [
+              path.join(__dirname, 'upload_tiktok.js'),
+              '--file', relFile,
+              '--title', slot.title
+            ];
+            if (relThumb) ttArgs.push('--thumbnail', relThumb);
+            if (process.env.TIKTOK_DIRECT_PUBLIC === 'true') ttArgs.push('--direct');
+            const ttOut = runCmd('node', ttArgs, { capture: true });
+            console.log(ttOut);
+            const ttIdMatch = ttOut.match(/Publish ID\s*:\s*(\S+)/);
+            slot.tiktokPublishId = ttIdMatch ? ttIdMatch[1] : null;
+            slot.tiktokStatus = process.env.TIKTOK_DIRECT_PUBLIC === 'true' ? 'published' : 'inbox_draft';
+          } catch (ttErr) {
+            console.error(`[TIKTOK CROSS-POST WARN] ${slot.id}:`, ttErr.message || ttErr);
+          }
+        }
       } catch (err) {
         const msg = `${err.stdout || ''}\n${err.stderr || ''}\n${err.message || ''}`;
         console.error(`[UPLOAD SKIP/LIMIT] ${slot.id}:`, msg);

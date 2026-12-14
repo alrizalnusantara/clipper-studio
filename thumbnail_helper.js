@@ -165,14 +165,14 @@ function generateClipThumbnail({ videoFile, clipStart, clipEnd, style, hookText,
 }
 
 /**
- * Prepend a crisp 0.16s thumbnail frame at frame 0 of the Short MP4 so
+ * Prepend a crisp 0.40s thumbnail frame at frame 0 of the Short MP4 so
  * YouTube Shorts' auto-frame picker & grid display the hook thumbnail.
  */
 function prependThumbnailIntro(thumbJpg, rawMp4, finalMp4) {
   execFileSync('ffmpeg', [
     '-y',
-    '-loop', '1', '-t', '0.16', '-framerate', '30', '-i', path.resolve(thumbJpg),
-    '-f', 'lavfi', '-t', '0.16', '-i', 'anullsrc=r=44100:cl=stereo',
+    '-loop', '1', '-t', '0.40', '-framerate', '30', '-i', path.resolve(thumbJpg),
+    '-f', 'lavfi', '-t', '0.40', '-i', 'anullsrc=r=44100:cl=stereo',
     '-i', path.resolve(rawMp4),
     '-filter_complex', '[0:v]scale=720:1280,setsar=1[v0];[2:v]scale=720:1280,setsar=1[v1];[v0][1:a][v1][2:a]concat=n=2:v=1:a=1[vout][aout]',
     '-map', '[vout]',
