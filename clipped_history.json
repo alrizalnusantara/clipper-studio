@@ -1,5 +1,5 @@
 {
-  "lastCategoryIndex": 4,
+  "lastCategoryIndex": 0,
   "clippedVideos": [
     {
       "videoId": "IoniGXRfcuo",
@@ -98,6 +98,36 @@
       "category": "sejarah",
       "clippedAt": "2026-12-14T01:07:53.178Z",
       "clipsCount": 1
+    },
+    {
+      "videoId": "hsZzNqL2yVA",
+      "url": "https://www.youtube.com/watch?v=hsZzNqL2yVA",
+      "title": "Memahami masalah dan Dampak MSCI untuk perekonomian Indonesia",
+      "channel": "Ferry Irwandi",
+      "viewCount": 3313096,
+      "category": "berita_viral_hari_ini",
+      "clippedAt": "2026-12-15T10:11:58.807Z",
+      "clipsCount": 4
+    },
+    {
+      "videoId": "D_T-Q1KCLGQ",
+      "url": "https://www.youtube.com/watch?v=D_T-Q1KCLGQ",
+      "title": "TikTok Sangat BERBAHAYA",
+      "channel": "Raymond Chin",
+      "viewCount": 2796356,
+      "category": "berita_viral_hari_ini",
+      "clippedAt": "2026-12-15T10:13:30.143Z",
+      "clipsCount": 4
+    },
+    {
+      "videoId": "n8fLS7Vyioo",
+      "url": "https://www.youtube.com/watch?v=n8fLS7Vyioo",
+      "title": "RANS Mau IPO Senilai 2 Triliun, Untuk Apa?",
+      "channel": "Raymond Chin",
+      "viewCount": 1740731,
+      "category": "berita_viral_hari_ini",
+      "clippedAt": "2026-12-15T10:14:12.066Z",
+      "clipsCount": 2
     }
   ]
 }
