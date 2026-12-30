@@ -1,5 +1,5 @@
 {
-  "lastCategoryIndex": 0,
+  "lastCategoryIndex": 1,
   "clippedVideos": [
     {
       "videoId": "IoniGXRfcuo",
@@ -128,6 +128,26 @@
       "category": "berita_viral_hari_ini",
       "clippedAt": "2026-12-15T10:14:12.066Z",
       "clipsCount": 2
+    },
+    {
+      "videoId": "6QyRGE6Cg8E",
+      "url": "https://www.youtube.com/watch?v=6QyRGE6Cg8E",
+      "title": "Ketika Dokter Tirta, Aloy, dan Niko Bertemu",
+      "channel": "Raditya Dika",
+      "viewCount": 9678241,
+      "category": "podcast_id",
+      "clippedAt": "2026-12-30T12:00:29.615Z",
+      "clipsCount": 4
+    },
+    {
+      "videoId": "yE2wjx05q2A",
+      "url": "https://www.youtube.com/watch?v=yE2wjx05q2A",
+      "title": "Ketika Dokter Tirta, Jirayut, dan Halda Bertemu",
+      "channel": "Raditya Dika",
+      "viewCount": 7938264,
+      "category": "podcast_id",
+      "clippedAt": "2026-12-30T12:01:38.400Z",
+      "clipsCount": 4
     }
   ]
 }
